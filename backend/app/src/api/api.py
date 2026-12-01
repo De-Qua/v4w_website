@@ -25,13 +25,14 @@ import traceback
 from app.src.api.constants import (
     DEFAULT_LANGUAGE_CODE,
     UNKNOWN_EXCEPTION, MISSING_PARAMETER, NOT_FOUND, RETURNED_EXCEPTION,
-    UNCLEAR_SEARCH, GENERIC_ERROR_CODE, BAD_FORMAT_REQUEST
+    UNCLEAR_SEARCH, GENERIC_ERROR_CODE, BAD_FORMAT_REQUEST, NO_PERMISSION
 )
 from app.src.api import errors as err
 # UTILS
 from app.src.api.utils import (
     api_response,
-    permission_required, update_api_counter
+    permission_required, update_api_counter,
+    get_token_from_user
 )
 # Utils for networkx graph
 from app.src.api.utils import create_url_from_inputs, set_default_request_variables
@@ -42,6 +43,10 @@ from app.src.interface_API import check_format_coordinates
 TZ_VENICE = pytz.timezone("Europe/Rome")
 
 AVAILABLE_APIS = {
+    "getToken": {
+        "name": "get token",
+        "endpoint": "get_token"
+    },
     "getPlaces": {
         "name": "ricerca",
         "endpoint": "search"
@@ -91,6 +96,41 @@ AVAILABLE_APIS = {
         "endpoint": "nearby_items"
     }
 }
+
+class getToken(Resource):
+    def __init__(self):
+        self.reqparse = reqparse.RequestParser()
+        self.reqparse.add_argument('user', type=str, required=True,
+                                   help="User")
+        self.reqparse.add_argument('password', type=str, required=True,
+                                   help="Password")
+        super(getToken, self).__init__()
+    
+    def post(self):
+        try:
+            args = self.reqparse.parse_args()
+
+        except Exception as e:
+            err_msg = e.data['message']
+            all_err = [err_msg[argument] for argument in err_msg.keys()]
+            msg = '. '.join(all_err)
+            return api_response(code=BAD_FORMAT_REQUEST, message=msg)
+        
+        user = args['user']
+        psw = args['password']
+        
+        try:
+            token = get_token_from_user(user, psw)
+            info = {
+                'token': token.token,
+                'type': token.type.type
+                }
+            return api_response(data=info)
+        except Exception as e:
+            current_app.logger.error(str(e))
+            return api_response(code=getattr(e, 'code', NO_PERMISSION))
+
+        
 
 
 #  ██████  ███████ ███    ██ ███████ ██████   █████  ██

@@ -12,9 +12,9 @@ from flask_jwt_extended import (
 # Database
 from app.models import (
         Tokens, TokenApiCounters, Apis, TokenTypes,
-        Languages, ErrorCodes, ErrorTranslations
+        Languages, ErrorCodes, ErrorTranslations, Users
 )
-from app import app, db
+from app import app, db, user_datastore
 
 # ERROR_CODES
 from app.src.api import constants as cst
@@ -94,8 +94,21 @@ def update_api_counter(fn):
         return fn(*args, **kwargs)
     return wrapper
 
-
 # Token
+
+def get_token_from_user(user, psw) -> Tokens:
+    """
+    Get first token for a user
+    """
+    token = None
+    our_user = user_datastore.find_user(email=user)
+    if our_user:
+        is_login = our_user.check_password(psw)
+        if is_login:
+            token = Tokens.query.filter_by(user=our_user).first()
+            return token
+    raise Exception('Wrong user or password')
+    
 
 def extract_current_token():
     """

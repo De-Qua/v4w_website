@@ -14,12 +14,14 @@ import pdb
 import datetime
 from sqlalchemy import CheckConstraint
 from flask_security import RoleMixin, UserMixin
+from flask_security import utils
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import validates
 from flask_jwt_extended import create_access_token
 from geoalchemy2.types import Geometry
 from geoalchemy2.shape import to_shape
+from werkzeug.security import check_password_hash
 import shapely
 from shapely import geometry
 
@@ -568,6 +570,9 @@ class Users(db.Model, UserMixin):
     #                                        expires_delta=expiration)
     #     add_token_to_database(access_token, self)
     #     return access_token
+    
+    def check_password(self, psw):
+        return utils.verify_password(psw, self.password)
 
     def to_dict(self):
         return {
